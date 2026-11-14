@@ -42,7 +42,10 @@ export default function ApoliceForm3cc({
   const [status, setStatus] = useState<'idle'|'sending'|'done'|'error'>('idle');
   const [error, setError] = useState<string | null>(null);
 
-    // Sugerir família div automaticamente
+  const showV1Checkbox = !!v1DataFim && (tipo === 'particulares_novas' || tipo === 'particulares_anuladas');
+  const showDivCheckbox = tipo === 'particulares_novas' || tipo === 'empresas_novas';
+
+  // Sugerir família div automaticamente baseada no ramo
   useEffect(() => {
     if (!contaDiv || !ramo) return;
     const map: Record<string,string> = {
@@ -53,9 +56,6 @@ export default function ApoliceForm3cc({
     const sug = map[ramo];
     if (sug && ramosDiv.includes(sug)) setRamoDiv(sug);
   }, [contaDiv, ramo, ramosDiv]);
-
-  const showV1Checkbox = !!v1DataFim && (tipo === 'particulares_novas' || tipo === 'particulares_anuladas');
-  const showDivCheckbox = tipo === 'particulares_novas' || tipo === 'empresas_novas';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -79,7 +79,8 @@ export default function ApoliceForm3cc({
       setStatus('error'); setError(d.error || 'Erro');
       return;
     }
-    // Se marcado "contar para Diversificação", criar apólice adicional (sempre quantidade 1)
+
+    // Diversificação espelho — sempre quantidade 1
     if (showDivCheckbox && contaDiv && ramoDiv) {
       try {
         await fetch('/api/apolices-3cc', {
@@ -97,6 +98,7 @@ export default function ApoliceForm3cc({
         });
       } catch {}
     }
+
     setStatus('done');
     setNum(''); setProduto(''); setNotas(''); setQty(1); setContaDiv(false);
   }
@@ -130,45 +132,71 @@ export default function ApoliceForm3cc({
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Quantidade (UR)</label>
-        <input type="number" min={1} max={50} value={qty} onChange={e => setQty(Number(e.target.value))}
+        <input type="number" min="1" max="50" value={qty}
+               onChange={e => setQty(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                className="w-full border rounded px-2 py-1.5"/>
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Nº apólice (opcional)</label>
-        <input value={num} onChange={e => setNum(e.target.value)} className="w-full border rounded px-2 py-1.5"/>
+        <input value={num} onChange={e => setNum(e.target.value)}
+               className="w-full border rounded px-2 py-1.5"/>
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Produto (opcional)</label>
-        <input value={produto} onChange={e => setProduto(e.target.value)} className="w-full border rounded px-2 py-1.5"/>
+        <input value={produto} onChange={e => setProduto(e.target.value)}
+               className="w-full border rounded px-2 py-1.5"/>
       </div>
       <div className="md:col-span-2">
         <label className="block text-sm font-medium mb-1">Notas (opcional)</label>
-        <input value={notas} onChange={e => setNotas(e.target.value)} className="w-full border rounded px-2 py-1.5"/>
+        <input value={notas} onChange={e => setNotas(e.target.value)}
+               className="w-full border rounded px-2 py-1.5"/>
       </div>
 
       {showV1Checkbox && (
-        <div className="md:col-span-2 bg-amber-50 border border-amber-200 rounded p-3 text-sm">
-          <label className="flex items-start gap-2 cursor-pointer">
-            <input type="checkbox" checked={contaV1} onChange={e => setContaV1(e.target.checked)}
-                   className="mt-0.5"/>
-            <span>
-              <strong>Correção V1</strong> — esta apólice conta para a Velocidade (fechada em {v1DataFim}).
-              <span className="text-slate4 text-xs block mt-0.5">
-                Marcado: grava com data <code>{v1DataFim}</code> → conta em V1 e Ciclo Actual.<br/>
+        <div className="md:col-span-2 border border-amber-200 bg-amber-50/30 rounded p-3">
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={contaV1} onChange={e => setContaV1(e.target.checked)} className="mt-1"/>
+            <div>
+              <div><strong>Correção V1</strong> — esta apólice conta para a Velocidade (fechada em {v1DataFim}).</div>
+              <div className="text-xs text-slate4 mt-1">
+                Marcado: grava com data {v1DataFim} → conta em V1 e Ciclo Actual.<br/>
                 Desmarcado: grava com data de hoje → conta só no Ciclo Actual (pós-V1).
-              </span>
-            </span>
+              </div>
+            </div>
           </label>
         </div>
       )}
 
-      <div className="md:col-span-2 flex items-center gap-3 flex-wrap">
-        <button type="submit" disabled={status==='sending' || !colab}
-                className="bg-head text-white px-5 py-2 rounded font-semibold disabled:opacity-50">
-          {status==='sending' ? 'A guardar…' : 'Adicionar'}
+      {showDivCheckbox && (
+        <div className="md:col-span-2 border border-head/20 bg-head/5 rounded p-3">
+          <label className="flex items-center gap-2 text-sm flex-wrap">
+            <input type="checkbox" checked={contaDiv} onChange={e => setContaDiv(e.target.checked)}/>
+            <span>Conta também para <strong>Diversificação (V4)</strong></span>
+            {contaDiv && (
+              <>
+                <span className="text-xs text-slate4 ml-2">Família:</span>
+                <select value={ramoDiv} onChange={e => setRamoDiv(e.target.value)}
+                        className="border rounded px-2 py-1 text-sm">
+                  {ramosDiv.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </>
+            )}
+          </label>
+          {contaDiv && (
+            <div className="text-xs text-slate4 italic mt-2">
+              Conta sempre como <strong>1 apólice</strong> na Diversificação, independentemente da quantidade do ciclo.
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="md:col-span-2">
+        <button type="submit" disabled={status==='sending'}
+                className="bg-head text-white px-6 py-2 rounded font-semibold hover:bg-headDark disabled:opacity-50">
+          {status==='sending' ? 'A enviar…' : 'Adicionar'}
         </button>
-        {status==='done' && <span className="text-green-700 text-sm">✓ Adicionada</span>}
-        {error && <span className="text-red-700 text-sm">Erro: {error}</span>}
+        {status==='done' && <span className="ml-3 text-green-700 text-sm">✓ Apólice adicionada</span>}
+        {status==='error' && <span className="ml-3 text-red-700 text-sm">Erro: {error}</span>}
       </div>
     </form>
   );
