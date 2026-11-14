@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 
 const TIPO_LABEL: Record<string, string> = {
   particulares_novas: 'Particulares · Nova',
@@ -37,10 +37,25 @@ export default function ApoliceForm3cc({
   const [notas, setNotas] = useState('');
   const [qty, setQty] = useState(1);
   const [contaV1, setContaV1] = useState(false);
+  const [contaDiv, setContaDiv] = useState(false);
+  const [ramoDiv, setRamoDiv] = useState(ramosDiv[0] ?? '');
   const [status, setStatus] = useState<'idle'|'sending'|'done'|'error'>('idle');
   const [error, setError] = useState<string | null>(null);
 
+    // Sugerir família div automaticamente
+  useEffect(() => {
+    if (!contaDiv || !ramo) return;
+    const map: Record<string,string> = {
+      'Financeiros': 'Financeiros',
+      'Vida Risco': 'Vida Risco', 'PVF': 'Vida Risco', 'Vida Gerações+': 'Vida Risco',
+      'Responsabilidade Civil': 'Responsabilidade Civil',
+    };
+    const sug = map[ramo];
+    if (sug && ramosDiv.includes(sug)) setRamoDiv(sug);
+  }, [contaDiv, ramo, ramosDiv]);
+
   const showV1Checkbox = !!v1DataFim && (tipo === 'particulares_novas' || tipo === 'particulares_anuladas');
+  const showDivCheckbox = tipo === 'particulares_novas' || tipo === 'empresas_novas';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -64,8 +79,26 @@ export default function ApoliceForm3cc({
       setStatus('error'); setError(d.error || 'Erro');
       return;
     }
+    // Se marcado "contar para Diversificação", criar apólice adicional (sempre quantidade 1)
+    if (showDivCheckbox && contaDiv && ramoDiv) {
+      try {
+        await fetch('/api/apolices-3cc', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            colaborador_id: colab,
+            tipo_movimento: 'diversificacao',
+            ramo: ramoDiv,
+            num_apolice: num || null,
+            produto: produto || null,
+            notas: (notas || '') + ' [div espelho]',
+            quantidade: 1,
+          }),
+        });
+      } catch {}
+    }
     setStatus('done');
-    setNum(''); setProduto(''); setNotas(''); setQty(1);
+    setNum(''); setProduto(''); setNotas(''); setQty(1); setContaDiv(false);
   }
 
   return (
