@@ -52,6 +52,7 @@ export default function ApoliceForm3cc({
       'Financeiros': 'Financeiros',
       'Vida Risco': 'Vida Risco', 'PVF': 'Vida Risco', 'Vida Gerações+': 'Vida Risco',
       'Responsabilidade Civil': 'Responsabilidade Civil',
+      'Proteção Jurídica': 'Responsabilidade Civil',
     };
     const sug = map[ramo];
     if (sug && ramosDiv.includes(sug)) setRamoDiv(sug);
