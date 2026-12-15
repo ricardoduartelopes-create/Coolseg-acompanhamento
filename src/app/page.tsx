@@ -18,7 +18,7 @@ export default async function LandingPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl w-full px-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 max-w-6xl w-full px-4">
         {/* 2.º Ciclo Comercial 2026 — ENCERRADO */}
         <Link href="/ciclo"
               className="group bg-white rounded-2xl shadow-md hover:shadow-xl transition border-2 border-transparent hover:border-head/30 p-6 flex flex-col">
@@ -58,6 +58,26 @@ export default async function LandingPage() {
             Entrar &nbsp;→
           </div>
         </Link>
+
+        {/* 1.º Ciclo Comercial 2027 — EM PREPARAÇÃO (placeholder, sem link) */}
+        <div aria-disabled="true"
+             className="bg-white/70 rounded-2xl shadow-md border-2 border-dashed border-slate-300 p-6 flex flex-col cursor-default">
+          <div className="flex items-center justify-between mb-2">
+            <div className="text-xs uppercase tracking-wide text-head font-semibold">Comercial</div>
+            <div className="text-[10px] uppercase tracking-wide bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-semibold">
+              Em preparação
+            </div>
+          </div>
+          <div className="text-xl font-bold text-gray-900">
+            1.º Ciclo Comercial 2027
+          </div>
+          <p className="text-sm text-slate4 mt-3 flex-1">
+            Regulamento, vertentes e objetivos ainda por definir. Disponível em breve.
+          </p>
+          <div className="mt-4 inline-flex items-center text-sm font-semibold text-slate4">
+            Brevemente
+          </div>
+        </div>
 
         {/* Administração */}
         <Link href={isAdmin ? '/admin' : '/login'}
