@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!colaborador_id || !tipo_movimento || !ramo) {
     return NextResponse.json({ error: 'missing_fields' }, { status: 400 });
   }
-  const qty = Math.max(1, Math.min(50, Number(quantidade) || 1));
+  const qty = Math.max(1, Math.min(500, Number(quantidade) || 1));
   const admin = createAdminClient();
   const baseRow: Record<string, any> = {
     colaborador_id, tipo_movimento, ramo,

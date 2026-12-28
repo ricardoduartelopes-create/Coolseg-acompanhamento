@@ -133,8 +133,8 @@ export default function ApoliceForm3cc({
       </div>
       <div>
         <label className="block text-sm font-medium mb-1">Quantidade (UR)</label>
-        <input type="number" min="1" max="50" value={qty}
-               onChange={e => setQty(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
+        <input type="number" min="1" max="500" value={qty}
+               onChange={e => setQty(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
                className="w-full border rounded px-2 py-1.5"/>
       </div>
       <div>
