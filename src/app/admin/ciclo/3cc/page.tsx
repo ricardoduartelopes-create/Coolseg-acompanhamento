@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import ClearApolicesButton3cc from './_clear-button';
 import MajoracaoToggle3cc from './_majoracao-toggle';
 import V1DataFimEditor3cc from './_v1-datafim';
+import ZerarIncentivoToggle3cc from './_zerar-toggle';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,6 +30,8 @@ export default async function AdminCiclo3ccHome() {
   const majActiva = ['1','true','on','yes'].includes(((majRow?.value ?? '') as string).toLowerCase());
   const { data: fimRow } = await sb.from('system_settings').select('value').eq('key', 'v1_data_fim_3cc').maybeSingle();
   const v1DataFim = (fimRow?.value ?? '') as string;
+  const { data: zeroRow } = await sb.from('system_settings').select('value').eq('key', 'incentivo_zerado_3cc').maybeSingle();
+  const incentivoZerado = ['1','true','on','yes'].includes(((zeroRow?.value ?? '') as string).toLowerCase());
 
   return (
     <div className="space-y-4">
@@ -42,6 +45,7 @@ export default async function AdminCiclo3ccHome() {
 
       <V1DataFimEditor3cc initial={v1DataFim}/>
       <MajoracaoToggle3cc initial={majActiva}/>
+      <ZerarIncentivoToggle3cc initial={incentivoZerado}/>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <AdminCard href="/admin/ciclo/3cc/apolices"            title="Adicionar apólice"       desc="Lançamento manual (Particulares, Empresas, Diversificação)."/>

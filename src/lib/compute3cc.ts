@@ -10,6 +10,16 @@ import type { Dashboard3ccState } from './types3cc';
 import { ramosFor3cc } from './types3cc';
 
 // ============================================================
+// Lojas sem incentivo (ex: "Admin & Outros"): as vendas contam para os
+// totais Coolseg, mas os colaboradores destas lojas não recebem incentivo.
+// ============================================================
+export function semIncentivo(s: Dashboard3ccState, colabId: number): boolean {
+  const c = s.colaboradores.find(x => x.id === colabId);
+  if (!c) return false;
+  return Boolean(s.lojas.find(l => l.id === c.loja_id)?.sem_incentivo);
+}
+
+// ============================================================
 // Helpers base — apólices por colab/ramo (com filtro V1 quando aplicável)
 // ============================================================
 
@@ -215,6 +225,7 @@ function objVariavelV1(s: Dashboard3ccState, colabId: number, variavel: string):
 }
 
 export function v1SprintColab(s: Dashboard3ccState, colabId: number): number {
+  if (semIncentivo(s, colabId)) return 0;
   const variaveis = V1_VARIAVEIS_3CC;
   const n = variaveis.length;
 
@@ -285,6 +296,7 @@ export function v1MajoracaoColab(s: Dashboard3ccState, colabId: number): number 
 const V2_RAMOS_INDIVIDUAIS_3CC = ['Multicare', 'PVE', 'Responsabilidade Civil'];
 
 export function v2BaseColab(s: Dashboard3ccState, colabId: number): number {
+  if (semIncentivo(s, colabId)) return 0;
   const rec = receitaEmp(s, colabId);
   return Math.min(Math.floor(rec / 750) * 30, 3000);
 }
@@ -322,6 +334,7 @@ const V3_PATAMARES_3CC = [
 ];
 
 export function v3FocoFinanceirosColab(s: Dashboard3ccState, colabId: number): number {
+  if (semIncentivo(s, colabId)) return 0;
   const rec = receitaFin(s, colabId);
   let premio = 0;
   for (const p of V3_PATAMARES_3CC) {
@@ -357,10 +370,12 @@ export function v4TotalVendasColab(s: Dashboard3ccState, colabId: number): numbe
 }
 
 export function v4BaseColab(s: Dashboard3ccState, colabId: number): number {
+  if (semIncentivo(s, colabId)) return 0;
   return v4TotalVendasColab(s, colabId) * 10;
 }
 
 export function v4BonusColab(s: Dashboard3ccState, colabId: number): number {
+  if (semIncentivo(s, colabId)) return 0;
   const porProduto = v4Produtos(s).map(p => divVendas(s, colabId, p));
   const min = Math.min(...porProduto);
   return V4_BONUS_3CC.reduce((acc, b) => acc + (min >= b.minPorProduto ? b.valor : 0), 0);
@@ -382,8 +397,58 @@ export function totalIncentivoColab(s: Dashboard3ccState, colabId: number) {
   const v4_base = v4BaseColab(s, colabId);
   const v4_bonus = v4BonusColab(s, colabId);
   const v4 = v4TotalColab(s, colabId);
-  const total = v1 + v1_majoracao + v2_base + v2_bonus + v3 + v4;
-  return { v1, v1_majoracao, v2_base, v2_bonus, v2_total: v2_base + v2_bonus, v3, v4_base, v4_bonus, v4, total };
+  // total_potencial = o que receberia se o ciclo for cumprido.
+  // total = valor efectivo: 0 € quando o incentivo está zerado (ciclo não cumprido).
+  const total_potencial = v1 + v1_majoracao + v2_base + v2_bonus + v3 + v4;
+  const zerado = s.incentivo_zerado;
+  const total = zerado ? 0 : total_potencial;
+  return { v1, v1_majoracao, v2_base, v2_bonus, v2_total: v2_base + v2_bonus, v3, v4_base, v4_bonus, v4, total_potencial, total, zerado };
+}
+
+// ============================================================
+// O que falta para cumprir o ciclo (mínimos Fidelidade, nível Coolseg).
+// Só entram variáveis com mínimo Fidelidade lançado no Admin.
+//   Particulares: MRH · Saúde · Vida Risco · PVF obrigatórias; Auto DP · Financeiros · PJ (2 de 3)
+//   Empresas: SEE & Outros obrigatória; Multicare · PVE · RC · Prop. Digitais (2 de 4)
+// ============================================================
+export type FaltaCiclo = {
+  ranking: 'Particulares' | 'Empresas';
+  regra: string;
+  variavel: string;
+  realizado: number;
+  minimo: number;
+  falta: number;
+  euros: boolean;
+};
+
+export function faltasCicloFidelidade(s: Dashboard3ccState): FaltaCiclo[] {
+  const out: FaltaCiclo[] = [];
+  type V = { nome: string; real: number; min: number; euros: boolean };
+  const grupo = (ranking: FaltaCiclo['ranking'], regra: string, vars: V[], precisa: number | 'todas') => {
+    const comMin = vars.filter(v => v.min > 0);
+    const emFalta = comMin.filter(v => v.real < v.min);
+    const need = precisa === 'todas' ? comMin.length : Math.min(precisa, comMin.length);
+    if (comMin.length - emFalta.length >= need) return;
+    for (const v of emFalta) {
+      out.push({ ranking, regra, variavel: v.nome, realizado: v.real, minimo: v.min, falta: v.min - v.real, euros: v.euros });
+    }
+  };
+  const part = (r: string): V => ({ nome: r, real: realCoolsegOuSomaParticulares(s, r), min: minFidPartRamo(s, r), euros: false });
+
+  grupo('Particulares', 'Obrigatória', ['MRH', 'Saúde', 'Vida Risco', 'PVF'].map(part), 'todas');
+  grupo('Particulares', 'Facultativa · cumprir 2 de 3', [
+    part('Auto DP'),
+    { nome: 'Financeiros', real: realCoolsegManual(s, 'Financeiros') ?? 0, min: minFidPartRamo(s, 'Financeiros'), euros: true },
+    part('Proteção Jurídica'),
+  ], 2);
+  grupo('Empresas', 'Obrigatória', [
+    { nome: 'SEE & Outros Setores', real: realCoolsegManual(s, 'SEE') ?? 0, min: minFidEmpRamo(s, 'SEE'), euros: true },
+  ], 'todas');
+  grupo('Empresas', 'Facultativa · cumprir 2 de 4', [
+    ...['Multicare', 'PVE', 'Responsabilidade Civil'].map(r => ({ nome: r, real: empSaldoCoolsegOuManual(s, r), min: minFidEmpRamo(s, r), euros: false })),
+    { nome: 'Propriedades Digitais', real: realCoolsegManual(s, 'Propriedades Digitais') ?? 0, min: minFidEmpRamo(s, 'Propriedades Digitais'), euros: false },
+  ], 2);
+  return out;
 }
 
 // ============================================================

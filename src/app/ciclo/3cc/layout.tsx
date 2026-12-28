@@ -9,6 +9,8 @@ export default async function Ciclo3ccLayout({ children }: { children: React.Rea
 
   const { data: setting } = await sb.from('system_settings').select('value').eq('key', 'last_update_label').maybeSingle();
   const updateLabel = (setting?.value ?? '').toString().trim();
+  const { data: zeroRow } = await sb.from('system_settings').select('value').eq('key', 'incentivo_zerado_3cc').maybeSingle();
+  const incentivoZerado = ['1','true','on','yes'].includes((zeroRow?.value ?? '').toString().toLowerCase());
 
   return (
     <>
@@ -39,6 +41,15 @@ export default async function Ciclo3ccLayout({ children }: { children: React.Rea
         <div className="bg-head/10 border-b border-head/20">
           <div className="max-w-7xl mx-auto px-4 py-1.5 text-xs sm:text-sm text-head">
             <strong>Última actualização:</strong> {updateLabel}
+          </div>
+        </div>
+      )}
+      {incentivoZerado && (
+        <div className="bg-red-600 text-white">
+          <div className="max-w-7xl mx-auto px-4 py-2 text-xs sm:text-sm">
+            <strong>Incentivo a 0 € · ciclo não cumprido.</strong>{' '}
+            Os valores das vertentes são o potencial, pago só se o ciclo for cumprido.{' '}
+            <Link href="/ciclo/3cc" className="underline font-semibold">Ver o que falta →</Link>
           </div>
         </div>
       )}

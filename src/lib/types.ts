@@ -1,6 +1,6 @@
 // Tipos partilhados (DB ↔ frontend).
 
-export type Loja = { id: number; nome: string; ordem: number };
+export type Loja = { id: number; nome: string; ordem: number; sem_incentivo?: boolean };
 
 export type Colaborador = {
   id: number;

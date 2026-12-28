@@ -33,7 +33,12 @@ export default async function Loja3ccPage({ params }: { params: { id: string } }
           <section key={c.id} className="bg-white rounded-xl shadow p-4 space-y-4">
             <div className="flex items-baseline justify-between">
               <h2 className="text-xl font-semibold">{c.nome}</h2>
-              <div className="text-2xl font-bold text-head">{fmtEUR(calc.total)}</div>
+              <div className="text-right">
+                <div className="text-2xl font-bold text-head">{fmtEUR(calc.total)}</div>
+                {calc.zerado && calc.total_potencial > 0 && (
+                  <div className="text-xs text-slate4">seria {fmtEUR(calc.total_potencial)} se o ciclo for cumprido</div>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-2">

@@ -45,6 +45,9 @@ export async function load3ccState(): Promise<Dashboard3ccState> {
   const v1Maj = ['1', 'true', 'on', 'yes'].includes(
     (settingsMap.get('v1_majoracao_velocidade_50_3cc') ?? '').toLowerCase()
   );
+  const incentivoZerado = ['1', 'true', 'on', 'yes'].includes(
+    (settingsMap.get('incentivo_zerado_3cc') ?? '').toLowerCase()
+  );
   const v1DataFimRaw = (settingsMap.get('v1_data_fim_3cc') ?? '').trim();
   const v1DataFim = /^\d{4}-\d{2}-\d{2}$/.test(v1DataFimRaw) ? v1DataFimRaw : null;
 
@@ -62,5 +65,6 @@ export async function load3ccState(): Promise<Dashboard3ccState> {
     saldo_manual: saldoManual.data ?? [],
     v1_majoracao_velocidade_50: v1Maj,
     v1_data_fim: v1DataFim,
+    incentivo_zerado: incentivoZerado,
   };
 }

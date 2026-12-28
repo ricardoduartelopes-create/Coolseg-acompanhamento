@@ -11,6 +11,7 @@ const ALLOWED_KEYS = new Set([
   'v1_data_fim',
   'v1_majoracao_velocidade_50_3cc',
   'v1_data_fim_3cc',
+  'incentivo_zerado_3cc',
 ]);
 
 export async function POST(req: Request) {

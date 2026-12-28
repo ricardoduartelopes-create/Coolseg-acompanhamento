@@ -28,6 +28,9 @@ export type Dashboard3ccState = {
   v1_majoracao_velocidade_50: boolean;
   // Data-de-fim da Velocidade V1 (YYYY-MM-DD).
   v1_data_fim: string | null;
+  // Incentivo zerado (ciclo não cumprido): todos os incentivos individuais passam a 0 €.
+  // Os valores por vertente continuam a ser calculados como potencial ("seria X se cumprido").
+  incentivo_zerado: boolean;
   saldo_manual: SaldoManualRow3cc[];
 };
 
