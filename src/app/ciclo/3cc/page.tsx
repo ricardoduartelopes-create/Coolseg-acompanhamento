@@ -10,7 +10,7 @@ export default async function Home3ccPage() {
   const ramosPart = ramosFor3cc(s, 'part').filter(r => r !== 'Financeiros');
   const ramosEmp = ramosFor3cc(s, 'emp');
 
-  const linhas = s.lojas.flatMap(l => {
+  const linhas = s.lojas.filter(l => !l.sem_incentivo).flatMap(l => {
     const colabs = s.colaboradores.filter(c => c.loja_id === l.id);
     return colabs.map((c, i) => ({
       colab: c, loja: l.nome, semIncentivo: Boolean(l.sem_incentivo), isFirst: i === 0,

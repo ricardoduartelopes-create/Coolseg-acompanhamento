@@ -15,6 +15,56 @@ export default async function Loja3ccPage({ params }: { params: { id: string } }
   const loja = s.lojas.find(l => l.id === Number(params.id));
   if (!loja) notFound();
   const colabs = s.colaboradores.filter(c => c.loja_id === loja.id);
+  // Lojas sem incentivo (ex: "Admin & Outros"): só a lista de apólices, sem valores €.
+  if (loja.sem_incentivo) {
+    const ids = new Set(colabs.map(c => c.id));
+    const apolices = s.apolices
+      .filter(a => ids.has(a.colaborador_id))
+      .sort((a, b) => b.data_lancamento.localeCompare(a.data_lancamento));
+    const MOV: Record<string, string> = {
+      particulares_novas: 'Particulares · Nova', particulares_anuladas: 'Particulares · Anulada',
+      empresas_novas: 'Empresas · Nova', empresas_anuladas: 'Empresas · Anulada',
+      diversificacao: 'Diversificação',
+    };
+    return (
+      <div className="space-y-6 p-4">
+        <div>
+          <h1 className="text-2xl font-bold text-head">{loja.nome} · 3.º CC</h1>
+          <p className="text-sm text-slate4">
+            Vendas sem comercial Coolseg. Contam para os totais Coolseg, sem incentivo. {apolices.length} apólices.
+          </p>
+        </div>
+        <div className="bg-white rounded-xl shadow overflow-x-auto">
+          <table className="sc zebra w-full text-sm">
+            <thead><tr>
+              <th className="text-left">Data</th>
+              <th className="text-left">Movimento</th>
+              <th className="text-left">Ramo</th>
+              <th className="text-left">N.º apólice</th>
+              <th className="text-left">Produto</th>
+              <th className="text-left">Fonte</th>
+            </tr></thead>
+            <tbody>
+              {apolices.length === 0 && (
+                <tr><td colSpan={6} className="text-slate4 italic">Sem apólices lançadas.</td></tr>
+              )}
+              {apolices.map(a => (
+                <tr key={a.id}>
+                  <td className="text-left">{a.data_lancamento}</td>
+                  <td className="text-left">{MOV[a.tipo_movimento] ?? a.tipo_movimento}</td>
+                  <td className="text-left font-semibold">{a.ramo}</td>
+                  <td className="text-left">{a.num_apolice ?? '—'}</td>
+                  <td className="text-left">{a.produto ?? '—'}</td>
+                  <td className="text-left text-slate4">{a.fonte === 'crm' ? 'CRM' : 'Manual'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
   const ramosPart = ramosFor3cc(s, 'part').filter(r => r !== 'Financeiros');
   const ramosEmp = ['Multicare', 'PVE', 'Responsabilidade Civil'];
   const ramosDiv = ramosFor3cc(s, 'div');
