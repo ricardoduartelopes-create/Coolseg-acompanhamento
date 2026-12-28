@@ -42,7 +42,7 @@ export default async function Home3ccPage() {
       </div>
 
       {zerado && (
-        <section className="bg-red-50 border-2 border-red-300 rounded-xl p-4 space-y-3">
+        <section id="o-que-falta" className="scroll-mt-4 bg-red-50 border-2 border-red-300 rounded-xl p-4 space-y-3">
           <div className="flex items-baseline justify-between gap-3 flex-wrap">
             <h2 className="text-lg font-bold text-red-800">Incentivo a 0 € · ciclo não cumprido</h2>
             <div className="text-sm text-red-800">

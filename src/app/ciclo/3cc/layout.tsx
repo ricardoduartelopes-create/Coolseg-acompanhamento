@@ -49,7 +49,7 @@ export default async function Ciclo3ccLayout({ children }: { children: React.Rea
           <div className="max-w-7xl mx-auto px-4 py-2 text-xs sm:text-sm">
             <strong>Incentivo a 0 € · ciclo não cumprido.</strong>{' '}
             Os valores das vertentes são o potencial, pago só se o ciclo for cumprido.{' '}
-            <Link href="/ciclo/3cc" className="underline font-semibold">Ver o que falta →</Link>
+            <a href="/ciclo/3cc#o-que-falta" className="underline font-semibold">Ver o que falta →</a>
           </div>
         </div>
       )}
