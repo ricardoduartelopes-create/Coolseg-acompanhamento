@@ -140,7 +140,7 @@ export default function ObjetivosForm3cc({
       {tab === 'fidelidade' && (
         <MinFidGrid
           ramosPart={ramosPart}
-          ramosEmp={ramosEmp}
+          ramosEmp={[...ramosEmp, 'SEE']}
           existing={minFid}
           setExisting={() => {}}
         />
@@ -346,7 +346,7 @@ function MinFidGrid({ ramosPart, ramosEmp, existing }: {
           <tbody>
             {ramosEmp.map(r => (
               <tr key={r} className="border-t">
-                <td className="px-3 py-1.5 font-medium">{r}</td>
+                <td className="px-3 py-1.5 font-medium">{r === 'SEE' ? 'SEE & Outros Setores · receita (€)' : r}</td>
                 <td className="px-3 py-1">
                   <input type="text" value={empVals[r] ?? ''}
                          onChange={e => setEmpVals(s => ({...s, [r]: e.target.value}))}

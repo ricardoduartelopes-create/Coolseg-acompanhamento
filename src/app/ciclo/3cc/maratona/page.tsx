@@ -93,7 +93,7 @@ export default async function Maratona3ccPage() {
               ] as const).map(([metric, label, isMoney]) => {
                 const real = realCoolsegManual(s, metric) ?? 0;
                 const obj = objCoolsegManual(s, metric) ?? 0;
-                const minFid = 0;
+                const minFid = minFidEmpRamo(s, metric);
                 const fmt = isMoney ? fmtEUR : fmtNum;
                 return (
                   <tr key={metric}>
